@@ -1,0 +1,50 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "app": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "Dockerfile",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "langfuse-fanout",
+          "format": "url",
+          "env": "LANGFUSE_FANOUT_COLLECTOR_URL"
+        }
+      ]
+    },
+    "langfuse-fanout": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "otel/langfuse-fanout/Dockerfile"
+    },
+    "channel-gateway": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "packages/channel-gateway/Dockerfile",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "app",
+          "format": "url",
+          "env": "LIBRECHAT_INTERNAL_URL"
+        }
+      ]
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/slack/(.*)",
+      "destination": {
+        "service": "channel-gateway"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    }
+  ]
+}

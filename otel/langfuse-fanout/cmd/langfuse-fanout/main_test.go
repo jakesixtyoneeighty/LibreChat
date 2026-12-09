@@ -89,6 +89,32 @@ func TestLoadConfigDisablesCentralMediaExport(t *testing.T) {
 	}
 }
 
+func TestLoadConfigUsesPortFallbackForListenAddr(t *testing.T) {
+	t.Setenv("LANGFUSE_FANOUT_CENTRAL_BASE_URL", "https://cloud.langfuse.com")
+	t.Setenv("LANGFUSE_FANOUT_CENTRAL_AUTH_HEADER", "Basic central")
+	t.Setenv("LANGFUSE_FANOUT_PUBLIC_URL", "http://fanout.local:4318")
+	t.Setenv("LANGFUSE_FANOUT_REDIS_URI", "redis://localhost:6379")
+	t.Setenv("LANGFUSE_FANOUT_LISTEN_ADDR", "")
+	t.Setenv("PORT", "8080")
+
+	cfg, err := loadConfig()
+	if err != nil {
+		t.Fatalf("loadConfig error: %v", err)
+	}
+	if cfg.listenAddr != ":8080" {
+		t.Fatalf("expected listenAddr :8080 from PORT, got %q", cfg.listenAddr)
+	}
+
+	t.Setenv("LANGFUSE_FANOUT_LISTEN_ADDR", ":9090")
+	cfg, err = loadConfig()
+	if err != nil {
+		t.Fatalf("loadConfig error: %v", err)
+	}
+	if cfg.listenAddr != ":9090" {
+		t.Fatalf("expected explicit LANGFUSE_FANOUT_LISTEN_ADDR :9090 to win, got %q", cfg.listenAddr)
+	}
+}
+
 func TestNormalizeBaseURLAllowsOnlyHTTPAndHTTPS(t *testing.T) {
 	if got := normalizeBaseURL("http://localhost:3000/path/"); got != "http://localhost:3000/path" {
 		t.Fatalf("http URL normalized to %q", got)

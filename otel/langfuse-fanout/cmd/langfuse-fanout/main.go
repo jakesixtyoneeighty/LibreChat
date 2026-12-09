@@ -213,7 +213,7 @@ func loadConfig() (config, error) {
 	}
 
 	return config{
-		listenAddr:           envOrDefault("LANGFUSE_FANOUT_LISTEN_ADDR", defaultListenAddr),
+		listenAddr:           resolveListenAddr(),
 		traceCollectorURL:    normalizeCollectorURL(envOrDefault("LANGFUSE_FANOUT_TRACE_COLLECTOR_URL", defaultTraceCollector)),
 		publicURL:            publicURL,
 		metricsSecret:        firstNonEmptyEnv("LANGFUSE_FANOUT_METRICS_SECRET", "METRICS_SECRET"),
@@ -1307,6 +1307,16 @@ func envOrDefault(key string, fallback string) string {
 		return value
 	}
 	return fallback
+}
+
+func resolveListenAddr() string {
+	if addr := strings.TrimSpace(os.Getenv("LANGFUSE_FANOUT_LISTEN_ADDR")); addr != "" {
+		return addr
+	}
+	if port := strings.TrimSpace(os.Getenv("PORT")); port != "" {
+		return ":" + port
+	}
+	return defaultListenAddr
 }
 
 func firstNonEmptyEnv(keys ...string) string {
